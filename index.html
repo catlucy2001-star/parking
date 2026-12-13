@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>中和堂當日停車填報與查詢</title>
+  <title>中和堂停車填報與駐壇查詢</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif; margin: 0; background: #f6f7f9; color: #1f2937; line-height: 1.6; }
-    .container { max-width: 720px; margin: 0 auto; padding: 16px; }
+    .container { max-width: 780px; margin: 0 auto; padding: 16px; }
     .vip-banner { background: #fff1f2; border: 2px solid #e11d48; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
     .vip-title { color: #be123c; font-size: 1.15rem; font-weight: 700; margin: 0 0 8px 0; }
     .card { background: #fff; border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
@@ -15,14 +15,20 @@
     input, select, button { width: 100%; box-sizing: border-box; padding: 11px 12px; font-size: 1rem; border-radius: 8px; border: 1px solid #cbd5e1; }
     button { background: #2563eb; color: #fff; border: none; font-weight: 700; margin-top: 16px; cursor: pointer; }
     button.secondary { background: #475569; margin-top: 8px; }
+    button.mini { width: auto; padding: 6px 10px; font-size: 0.85rem; margin-top: 0; background: #e2e8f0; color: #1e293b; }
     .rule-box { background: #f8fafc; border-radius: 8px; padding: 12px; font-size: 0.95rem; margin-top: 10px; }
     .msg { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-weight: 600; }
     .ok { background: #dcfce7; color: #166534; }
     .err { background: #fee2e2; color: #991b1b; }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.9rem; }
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 560px; }
     th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; }
     th { background: #f1f5f9; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .badge-master { background: #e0f2fe; color: #0369a1; }
+    .badge-logs { background: #fef3c7; color: #92400e; }
     .privacy-note { font-size: 0.85rem; color: #64748b; margin-top: 8px; }
+    .row-flex { display: flex; gap: 8px; align-items: center; }
   </style>
 </head>
 <body>
@@ -42,7 +48,7 @@
     <!-- 尚未填寫者當日停車填報 -->
     <section class="card">
       <h2>當日停車填報（尚未填寫／當日新停）</h2>
-      <div class="privacy-note">個資保護說明：手機號碼僅供當日停車聯繫與工作人員核對使用，一般訪客畫面不會公開完整電話。</div>
+      <div class="privacy-note">個資保護說明：手機號碼僅供停車聯繫與駐壇人員核對使用，一般訪客畫面不會公開完整電話。</div>
 
       <label for="plateInput">車牌號碼（可先輸入帶出既有資料）</label>
       <input id="plateInput" type="text" placeholder="例如：AXE-5887 或 736-PBC" />
@@ -73,26 +79,41 @@
       <div id="submitResult"></div>
     </section>
 
-    <!-- 工作人員後台查詢 -->
+    <!-- 駐壇人員後台查詢（常態可查，不限當日） -->
     <section class="card">
-      <h2>工作人員後台查詢（需驗證密語）</h2>
+      <h2>駐壇人員後台查詢（平時可查／需驗證密語）</h2>
+      <div class="privacy-note">沒有開班的日子也能隨時查詢既有核對名冊與停車填報；日期留白即查詢全部。</div>
+
       <label for="staffPasskey">工作人員查詢密語</label>
       <input id="staffPasskey" type="password" placeholder="請輸入工作人員密語" />
 
-      <label for="queryDate">查詢日期</label>
-      <input id="queryDate" type="date" />
+      <label for="queryScope">查詢範圍</label>
+      <select id="queryScope">
+        <option value="all" selected>全部（既有核對名冊 ＋ 當日填報）</option>
+        <option value="master">僅查既有核對名冊</option>
+        <option value="logs">僅查當日停車填報</option>
+      </select>
+
+      <label for="queryDate">指定日期（選填，留白則不限日期）</label>
+      <div class="row-flex">
+        <input id="queryDate" type="date" />
+        <button type="button" class="mini" id="clearDateBtn">清除日期</button>
+      </div>
 
       <label for="queryKeyword">關鍵字篩選（車牌、姓名、車位、手機）</label>
-      <input id="queryKeyword" type="text" placeholder="留白可列出該日全部填報" />
+      <input id="queryKeyword" type="text" placeholder="例如：AXE-5887 或姓名；留白可列出全部" />
 
-      <button type="button" id="staffQueryBtn">查詢當日停車紀錄</button>
+      <button type="button" id="staffQueryBtn">開始查詢</button>
       <div id="staffResult"></div>
     </section>
   </div>
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbyrQ4msmB-3XMKrDyadrBJdDpJyPzq8T4VZsgfmekmFtXlBehsPWJYam0wc_a5R36Me/exec';
-    document.getElementById('queryDate').value = new Date().toISOString().slice(0, 10);
+
+    document.getElementById('clearDateBtn').addEventListener('click', () => {
+      document.getElementById('queryDate').value = '';
+    });
 
     document.getElementById('checkBtn').addEventListener('click', async () => {
       const plate = document.getElementById('plateInput').value.trim();
@@ -140,7 +161,6 @@
       if (data.ok) {
         out.innerHTML = `<div class="msg ok">${data.message}</div>`;
         e.target.reset();
-        document.getElementById('queryDate').value = new Date().toISOString().slice(0, 10);
       } else {
         out.innerHTML = `<div class="msg err">${data.message}</div>`;
       }
@@ -150,10 +170,11 @@
       const out = document.getElementById('staffResult');
       const passkey = document.getElementById('staffPasskey').value;
       const date = document.getElementById('queryDate').value;
+      const scope = document.getElementById('queryScope').value;
       const keyword = document.getElementById('queryKeyword').value.trim();
       out.innerHTML = '<div class="msg">查詢中...</div>';
 
-      const url = `${API_URL}?action=staffQuery&passkey=${encodeURIComponent(passkey)}&date=${encodeURIComponent(date)}&keyword=${encodeURIComponent(keyword)}`;
+      const url = `${API_URL}?action=staffQuery&passkey=${encodeURIComponent(passkey)}&scope=${encodeURIComponent(scope)}&date=${encodeURIComponent(date)}&keyword=${encodeURIComponent(keyword)}`;
       const res = await fetch(url);
       const data = await res.json();
       if (!data.ok) {
@@ -161,26 +182,34 @@
         return;
       }
       if (!data.records || data.records.length === 0) {
-        out.innerHTML = `<div class="msg">查無 ${date} 符合條件的停車紀錄。</div>`;
+        out.innerHTML = '<div class="msg">查無符合條件的紀錄。</div>';
         return;
       }
-      const rowsHtml = data.records.map(r => `
-        <tr>
-          <td>${r.vehicleType}</td>
-          <td><strong>${r.plate}</strong></td>
-          <td>${r.name}</td>
-          <td><a href="tel:${r.phone}">${r.phone}</a></td>
-          <td>${r.spot}</td>
-          <td>${r.status}</td>
-        </tr>
-      `).join('');
+      const rowsHtml = data.records.map(r => {
+        const badgeClass = r.sourceType === '當日填報' ? 'badge-logs' : 'badge-master';
+        return `
+          <tr>
+            <td><span class="badge ${badgeClass}">${r.sourceType}</span></td>
+            <td>${r.dateInfo}</td>
+            <td>${r.vehicleType}</td>
+            <td><strong>${r.plate}</strong></td>
+            <td>${r.name}</td>
+            <td>${r.phone ? `<a href="tel:${r.phone}">${r.phone}</a>` : '—'}</td>
+            <td>${r.spot}</td>
+          </tr>
+        `;
+      }).join('');
+
       out.innerHTML = `
-        <table>
-          <thead>
-            <tr><th>車種</th><th>車牌</th><th>姓名</th><th>手機</th><th>車位</th><th>狀態</th></tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
+        <div class="msg ok">共查到 ${data.count} 筆資料</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>來源</th><th>日期/類別</th><th>車種</th><th>車牌</th><th>姓名</th><th>手機</th><th>車位</th></tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
       `;
     });
   </script>
