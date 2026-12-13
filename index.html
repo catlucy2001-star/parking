@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>中和堂當日停車填報與查詢</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif; margin: 0; background: #f6f7f9; color: #1f2937; line-height: 1.6; }
+    .container { max-width: 720px; margin: 0 auto; padding: 16px; }
+    .vip-banner { background: #fff1f2; border: 2px solid #e11d48; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .vip-title { color: #be123c; font-size: 1.15rem; font-weight: 700; margin: 0 0 8px 0; }
+    .card { background: #fff; border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    h2 { margin-top: 0; font-size: 1.1rem; border-left: 4px solid #2563eb; padding-left: 10px; }
+    label { display: block; font-weight: 600; margin-top: 12px; margin-bottom: 4px; }
+    input, select, button { width: 100%; box-sizing: border-box; padding: 11px 12px; font-size: 1rem; border-radius: 8px; border: 1px solid #cbd5e1; }
+    button { background: #2563eb; color: #fff; border: none; font-weight: 700; margin-top: 16px; cursor: pointer; }
+    button.secondary { background: #475569; margin-top: 8px; }
+    .rule-box { background: #f8fafc; border-radius: 8px; padding: 12px; font-size: 0.95rem; margin-top: 10px; }
+    .msg { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-weight: 600; }
+    .ok { background: #dcfce7; color: #166534; }
+    .err { background: #fee2e2; color: #991b1b; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.9rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; }
+    th { background: #f1f5f9; }
+    .privacy-note { font-size: 0.85rem; color: #64748b; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 首頁禁停 VIP 醒目警示 -->
+    <section class="vip-banner" aria-label="禁停 VIP 提醒">
+      <div class="vip-title">全時段禁停 VIP 車位提醒</div>
+      <div><strong>保吉 48、保吉 50、保吉 52</strong> 全時段（平日及六日）皆禁停（上方貼有粉紅 VIP 標示），請勿停放。</div>
+      <div class="rule-box">
+        <div><strong>平日（週一～五）：</strong>僅限停放「基礎」車位：B1 基礎 66～68、72；B2 基礎 65～66（其餘車位平日皆不可停放）。</div>
+        <div style="margin-top:6px;"><strong>週日（六日）開放車位（清冊外車位禁停）：</strong><br/>
+        B1：保吉 6～9、29～30、47～52（不含 VIP 48、50、52）、69～69-1、73；基礎 66～68、72。<br/>
+        B2：保吉 39～41-1、47～52（不含 VIP 48、50、52）、61～62、71～72、81、83、85、100～101；岳峰 13～17、73、75、78；基礎 65～66。</div>
+      </div>
+    </section>
+
+    <!-- 尚未填寫者當日停車填報 -->
+    <section class="card">
+      <h2>當日停車填報（尚未填寫／當日新停）</h2>
+      <div class="privacy-note">個資保護說明：手機號碼僅供當日停車聯繫與工作人員核對使用，一般訪客畫面不會公開完整電話。</div>
+
+      <label for="plateInput">車牌號碼（可先輸入帶出既有資料）</label>
+      <input id="plateInput" type="text" placeholder="例如：AXE-5887 或 736-PBC" />
+      <button type="button" class="secondary" id="checkBtn">先查詢是否已填寫／在名冊內</button>
+      <div id="checkStatus"></div>
+
+      <form id="parkingForm">
+        <label for="vehicleType">車種</label>
+        <select id="vehicleType" required>
+          <option value="汽車">汽車</option>
+          <option value="機車">機車</option>
+        </select>
+
+        <label for="formPlate">車牌</label>
+        <input id="formPlate" type="text" required placeholder="請輸入車牌" />
+
+        <label for="driverName">姓名</label>
+        <input id="driverName" type="text" required placeholder="請輸入駕駛姓名" />
+
+        <label for="driverPhone">手機號碼</label>
+        <input id="driverPhone" type="tel" required placeholder="例如：0912345678" />
+
+        <label for="parkingSpot">停放車位（請避開 VIP 48、50、52）</label>
+        <input id="parkingSpot" type="text" required placeholder="例如：B1 保吉 47 或 B2 基礎 65" />
+
+        <button type="submit">送出當日停車登記</button>
+      </form>
+      <div id="submitResult"></div>
+    </section>
+
+    <!-- 工作人員後台查詢 -->
+    <section class="card">
+      <h2>工作人員後台查詢（需驗證密語）</h2>
+      <label for="staffPasskey">工作人員查詢密語</label>
+      <input id="staffPasskey" type="password" placeholder="請輸入工作人員密語" />
+
+      <label for="queryDate">查詢日期</label>
+      <input id="queryDate" type="date" />
+
+      <label for="queryKeyword">關鍵字篩選（車牌、姓名、車位、手機）</label>
+      <input id="queryKeyword" type="text" placeholder="留白可列出該日全部填報" />
+
+      <button type="button" id="staffQueryBtn">查詢當日停車紀錄</button>
+      <div id="staffResult"></div>
+    </section>
+  </div>
+
+  <script>
+    const API_URL = '請填入您的_Google_Apps_Script_Web_App_網址';
+    document.getElementById('queryDate').value = new Date().toISOString().slice(0, 10);
+
+    document.getElementById('checkBtn').addEventListener('click', async () => {
+      const plate = document.getElementById('plateInput').value.trim();
+      const box = document.getElementById('checkStatus');
+      if (!plate) {
+        box.innerHTML = '<div class="msg err">請先輸入車牌號碼。</div>';
+        return;
+      }
+      box.innerHTML = '<div class="msg">查詢中...</div>';
+      const res = await fetch(`${API_URL}?action=checkPlate&plate=${encodeURIComponent(plate)}`);
+      const data = await res.json();
+      if (!data.ok) {
+        box.innerHTML = `<div class="msg err">${data.message}</div>`;
+        return;
+      }
+      document.getElementById('formPlate').value = plate.toUpperCase();
+      if (data.alreadyLoggedToday) {
+        box.innerHTML = '<div class="msg ok">此車牌今日已有停車填報紀錄；若更換車位或需補充，仍可重新填寫送出。</div>';
+      } else if (data.inMaster && data.prefill) {
+        document.getElementById('vehicleType').value = data.prefill.vehicleType || '汽車';
+        document.getElementById('driverName').value = data.prefill.name || '';
+        box.innerHTML = `<div class="msg ok">查到名冊資料（姓名：${data.prefill.name}，手機：${data.prefill.maskedPhone}），尚未填寫今日停車，請補齊手機與車位後送出。</div>`;
+      } else {
+        box.innerHTML = '<div class="msg">查無既有登記，請直接填寫下方當日停車表單。</div>';
+      }
+    });
+
+    document.getElementById('parkingForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const out = document.getElementById('submitResult');
+      out.innerHTML = '<div class="msg">送出中...</div>';
+      const payload = {
+        action: 'submitParking',
+        vehicleType: document.getElementById('vehicleType').value,
+        plate: document.getElementById('formPlate').value.trim(),
+        name: document.getElementById('driverName').value.trim(),
+        phone: document.getElementById('driverPhone').value.trim(),
+        spot: document.getElementById('parkingSpot').value.trim()
+      };
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.ok) {
+        out.innerHTML = `<div class="msg ok">${data.message}</div>`;
+        e.target.reset();
+        document.getElementById('queryDate').value = new Date().toISOString().slice(0, 10);
+      } else {
+        out.innerHTML = `<div class="msg err">${data.message}</div>`;
+      }
+    });
+
+    document.getElementById('staffQueryBtn').addEventListener('click', async () => {
+      const out = document.getElementById('staffResult');
+      const passkey = document.getElementById('staffPasskey').value;
+      const date = document.getElementById('queryDate').value;
+      const keyword = document.getElementById('queryKeyword').value.trim();
+      out.innerHTML = '<div class="msg">查詢中...</div>';
+
+      const url = `${API_URL}?action=staffQuery&passkey=${encodeURIComponent(passkey)}&date=${encodeURIComponent(date)}&keyword=${encodeURIComponent(keyword)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (!data.ok) {
+        out.innerHTML = `<div class="msg err">${data.message}</div>`;
+        return;
+      }
+      if (!data.records || data.records.length === 0) {
+        out.innerHTML = `<div class="msg">查無 ${date} 符合條件的停車紀錄。</div>`;
+        return;
+      }
+      const rowsHtml = data.records.map(r => `
+        <tr>
+          <td>${r.vehicleType}</td>
+          <td><strong>${r.plate}</strong></td>
+          <td>${r.name}</td>
+          <td><a href="tel:${r.phone}">${r.phone}</a></td>
+          <td>${r.spot}</td>
+          <td>${r.status}</td>
+        </tr>
+      `).join('');
+      out.innerHTML = `
+        <table>
+          <thead>
+            <tr><th>車種</th><th>車牌</th><th>姓名</th><th>手機</th><th>車位</th><th>狀態</th></tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+    });
+  </script>
+</body>
+</html>
